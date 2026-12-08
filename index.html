@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#D6E9FB">
+  <meta name="robots" content="noindex, nofollow">
+  <title>NODO21 — El closet (vista previa)</title>
+  <meta name="description" content="Vista previa de la tienda-closet de NODO21, estilo riel de perfil. No es una tienda en vivo y no procesa pagos.">
+  <link rel="icon" href="assets/nodo21-badge-dark-on-nube.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="page">
+    <div class="card" id="card">
+      <header class="topbar">
+        <nav class="nav nav-left" aria-label="Secciones">
+          <div class="nav-menu">
+            <button type="button" class="nav-link" id="percheros-btn" aria-expanded="false" aria-controls="percheros-pop">Percheros</button>
+            <div class="pop" id="percheros-pop" hidden>
+              <button type="button" data-filter="todos" aria-pressed="true">Todos</button>
+              <button type="button" data-filter="estampadas" aria-pressed="false">Estampadas</button>
+              <button type="button" data-filter="casual" aria-pressed="false">Casual</button>
+              <button type="button" data-filter="vestir" aria-pressed="false">Vestir</button>
+            </div>
+          </div>
+          <a class="nav-link" href="#nosotros" data-toast="Vista previa: la página Nosotros todavía no existe.">Nosotros</a>
+        </nav>
+        <a class="brand" href="./index.html" aria-label="NODO21, ir al inicio">
+          <img src="assets/nodo21-wordmark-abismo.svg" alt="NODO21" width="150" height="18">
+        </a>
+        <nav class="nav nav-right" aria-label="Contacto">
+          <a class="nav-link" href="#contacto" data-toast="Vista previa: la página Contacto todavía no existe.">Contacto</a>
+        </nav>
+      </header>
+
+      <section class="rack" id="rack" aria-label="Perchero de prendas">
+        <div class="rail" aria-hidden="true">
+          <span class="bracket bracket-l"></span>
+          <span class="tube"></span>
+          <span class="bracket bracket-r"></span>
+        </div>
+        <div class="rail-scroll" id="rail-scroll" tabindex="0" aria-label="Riel de prendas, desplazable en horizontal">
+          <div class="garments" id="garments"></div>
+        </div>
+      </section>
+
+      <div class="pill-row">
+        <button type="button" class="pill" id="see-availability">Ver disponibilidad</button>
+      </div>
+
+      <footer class="marquee" aria-label="Novedades">
+        <div class="marquee-track" id="marquee-track"></div>
+      </footer>
+
+      <div class="focus" id="focus" hidden aria-modal="true" role="dialog" aria-labelledby="focus-title">
+        <button type="button" class="focus-close" id="focus-close" aria-label="Cerrar ficha y volver al riel">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+        <div class="flyer" id="flyer">
+          <div class="flip" id="flip">
+            <img class="face face-side" id="face-side" alt="">
+            <img class="face face-front" id="face-front" alt="">
+          </div>
+          <span class="flyer-shadow" aria-hidden="true"></span>
+        </div>
+        <div class="labels" id="labels"></div>
+      </div>
+    </div>
+  </main>
+  <p class="sr-only" id="live" aria-live="polite"></p>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
