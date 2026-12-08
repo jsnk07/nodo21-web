@@ -36,12 +36,7 @@
       </header>
 
       <section class="rack" id="rack" aria-label="Perchero de prendas">
-        <div class="rail" aria-hidden="true">
-          <span class="bracket bracket-l"></span>
-          <span class="tube"></span>
-          <span class="bracket bracket-r"></span>
-        </div>
-        <div class="rail-scroll" id="rail-scroll" tabindex="0" aria-label="Riel de prendas, desplazable en horizontal">
+        <div class="rail-scroll" id="rail-scroll" aria-label="Riel de prendas">
           <div class="garments" id="garments"></div>
         </div>
       </section>
@@ -54,18 +49,17 @@
         <div class="marquee-track" id="marquee-track"></div>
       </footer>
 
-      <div class="focus" id="focus" hidden aria-modal="true" role="dialog" aria-labelledby="focus-title">
-        <button type="button" class="focus-close" id="focus-close" aria-label="Cerrar ficha y volver al riel">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      <div class="focus" id="focus" hidden role="dialog" aria-modal="true" aria-labelledby="focus-title">
+        <div class="stage" id="stage"></div>
+        <button type="button" class="arrow" id="prev" aria-label="Prenda anterior">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
         </button>
-        <div class="flyer" id="flyer">
-          <div class="flip" id="flip">
-            <img class="face face-side" id="face-side" alt="">
-            <img class="face face-front" id="face-front" alt="">
-          </div>
-          <span class="flyer-shadow" aria-hidden="true"></span>
-        </div>
+        <button type="button" class="arrow" id="next" aria-label="Prenda siguiente">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+        <p class="counter" id="counter" aria-live="polite"></p>
         <div class="labels" id="labels"></div>
+        <button type="button" class="focus-close" id="focus-close" aria-label="Cerrar ficha y volver al riel">Cerrar</button>
       </div>
     </div>
   </main>

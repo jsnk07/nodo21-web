@@ -17,9 +17,8 @@
   --sans: "Source Sans 3", system-ui, sans-serif;
   --display: "Syne", "Source Sans 3", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
-  --rail-y: 128px;      /* vertical center of chrome tube, within card */
+  --rail-y: 120;        /* px, vertical center of chrome tube within the rack (set by app.js) */
   --rail-h: 15px;
-  --hook-frac: 0.033;   /* where on the hook wire the tube crosses (fraction of image height) */
 }
 
 * { box-sizing: border-box; }
@@ -114,16 +113,52 @@ body::before {
 .pop button[aria-pressed="true"] { color: var(--abismo); background: rgba(12,18,32,0.06); }
 
 /* ---------- rack ---------- */
+.card::after {
+  /* faint pegboard dots, like a closet wall */
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(60, 66, 78, 0.09) 1.1px, transparent 1.3px);
+  background-size: 26px 26px;
+  background-position: 13px 13px;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 82%, transparent 100%);
+  z-index: 0;
+}
+.topbar, .rack, .pill-row, .marquee { z-index: 1; }
+
 .rack {
   position: relative;
   min-height: 0;
-  transition: filter 600ms ease, opacity 600ms ease;
+  transition: filter 650ms cubic-bezier(.2,.8,.2,1), opacity 650ms ease, transform 650ms cubic-bezier(.2,.8,.2,1);
 }
+.rail-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  outline: none;
+}
+.rack.is-scroll .rail-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+.rack.is-scroll .rail-scroll::-webkit-scrollbar { display: none; }
+
+.garments {
+  position: relative;
+  height: 100%;
+  transition: opacity 320ms ease;
+}
+.garments.is-swapping { opacity: 0; }
+.snap { position: absolute; top: 0; width: 1px; height: 1px; scroll-snap-align: center; pointer-events: none; }
+
 .rail {
   position: absolute;
-  left: 7.5%;
-  right: 7.5%;
-  top: calc(var(--rail-y) - var(--rail-h) / 2);
+  top: calc(var(--rail-y) * 1px - var(--rail-h) / 2);
   height: var(--rail-h);
   z-index: 3;
   pointer-events: none;
@@ -164,76 +199,100 @@ body::before {
 .bracket::before { top: 5px; }
 .bracket::after { bottom: 5px; }
 
-.rail-scroll {
+/* one garment on the rail: hit area is the slot it owns on the tube */
+.g {
+  --ease: cubic-bezier(.22,.9,.24,1);
   position: absolute;
-  inset: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  z-index: 2;
-}
-.rail-scroll::-webkit-scrollbar { display: none; }
-.rail-scroll:focus-visible { outline: none; }
-
-.garments {
-  --gh: 430px;            /* rendered garment image height */
-  --slot: 78px;           /* horizontal spacing between hook centers */
-  position: relative;
-  height: 100%;
-  width: max-content;
-  min-width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 0 40px;
-}
-.garment {
-  position: relative;
-  flex: 0 0 var(--slot);
-  width: var(--slot);
-  height: 100%;
-  appearance: none; border: 0; background: none; padding: 0;
+  left: 0; top: 0;
+  width: calc(var(--hit) * 1px);
+  height: calc(var(--gh) * 1px);
+  transform: translate3d(calc((var(--x) - var(--hit) / 2) * 1px), calc(var(--top) * 1px), 0);
+  transition: transform 560ms var(--ease), width 560ms var(--ease);
+  appearance: none; border: 0; background: none; padding: 0; margin: 0;
   cursor: pointer;
+  z-index: 2;
   -webkit-tap-highlight-color: transparent;
 }
-.rig {
+.g.is-open { z-index: 4; }
+.g:focus-visible { outline: none; }
+.g:focus-visible .cap { text-decoration: underline; text-underline-offset: 4px; }
+
+.hang {
+  position: absolute;
+  left: 50%; top: 0;
+  width: calc(var(--sw) * 1px);
+  height: calc(var(--gh) * 1px);
+  margin-left: calc(var(--sw) * -0.5px);
+  perspective: 1100px;
+  transform-origin: 50% calc(var(--hooky) * 1px);
+  pointer-events: none;
+}
+.hang img {
+  position: absolute;
+  display: block;
+  max-width: none;
+  -webkit-user-drag: none;
+  user-select: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  filter: drop-shadow(5px 9px 9px rgba(30, 36, 48, 0.16));
+}
+/* profile view: turns away first when the garment opens */
+.side {
+  left: 0; top: 0;
+  width: 100%; height: 100%;
+  transform-origin: 50% 50%;
+  transform: rotateY(0deg);
+  transition: transform 300ms var(--ease) 170ms, opacity 0ms linear 170ms;
+}
+/* front view: hook point stays on the tube while it turns in */
+.front {
+  width: calc(var(--fw) * 1px);
+  height: calc(var(--fh) * 1px);
+  left: calc((var(--sw) - var(--fw)) * 0.5px);
+  top: calc((var(--hooky) - var(--fh) * 86 / 1089) * 1px);
+  transform-origin: 50% 7.9%;
+  transform: rotateY(-88deg) scale(var(--fs));
+  opacity: 0;
+  transition: transform 230ms cubic-bezier(.5,0,.75,0) 0ms, opacity 0ms linear 230ms;
+}
+.g.is-open .side {
+  transform: rotateY(88deg);
+  opacity: 0;
+  transition: transform 210ms cubic-bezier(.5,0,.75,0) 0ms, opacity 0ms linear 210ms;
+}
+.g.is-open .front {
+  transform: rotateY(0deg) scale(var(--fs));
+  opacity: 1;
+  transition: transform 520ms var(--ease) 190ms, opacity 0ms linear 190ms;
+}
+.g.is-lifted .front { visibility: hidden; }
+
+.cap {
   position: absolute;
   left: 50%;
-  top: calc(var(--rail-y) - var(--gh) * var(--hook-frac));
-  width: calc(var(--gh) * 340 / 1100);
-  transform: translateX(-50%);
-  transform-origin: 50% calc(var(--hook-frac) * 100%);
-  transition: transform 420ms cubic-bezier(.2,.8,.2,1), filter 420ms ease;
-  will-change: transform;
+  top: calc((var(--hooky) + var(--fh) * var(--fs) * 0.885) * 1px + 12px);
+  transform: translate(-50%, 6px);
+  white-space: nowrap;
+  font: 400 11px/1.2 var(--sans);
+  letter-spacing: 0.02em;
+  color: #5B6370;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease, transform 200ms ease;
 }
-.rig img {
-  display: block;
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(6px 10px 10px rgba(30, 36, 48, 0.16));
-}
-.garment:hover .rig,
-.garment:focus-visible .rig {
-  transform: translateX(-50%) translateY(-10px) rotate(-0.8deg);
-}
-.garment:nth-child(even):hover .rig,
-.garment:nth-child(even):focus-visible .rig {
-  transform: translateX(-50%) translateY(-10px) rotate(0.8deg);
-}
-.garment.is-lifted .rig { transform: translateX(-50%) translateY(-14px); }
-.garment.is-away .rig { opacity: 0; }
+.cap b { font-weight: 600; color: var(--ink); }
+.g.is-open .cap { opacity: 1; transform: translate(-50%, 0); transition: opacity 380ms ease 380ms, transform 380ms var(--ease) 380ms; }
 
-/* neighboring shirts lean away a touch on hover */
-.garment:hover + .garment .rig { transform: translateX(calc(-50% + 3px)) rotate(0.6deg); }
-.garment:has(+ .garment:hover) .rig { transform: translateX(calc(-50% - 3px)) rotate(-0.6deg); }
+.no-anim, .no-anim * { transition: none !important; }
 
 /* ---------- pill ---------- */
 .pill-row {
   position: relative;
-  z-index: 6;
   display: flex;
   justify-content: center;
   padding: 0 0 26px;
+  transition: opacity 300ms ease;
 }
 .pill {
   appearance: none;
@@ -253,7 +312,6 @@ body::before {
 /* ---------- marquee ---------- */
 .marquee {
   position: relative;
-  z-index: 6;
   height: 26px;
   background: var(--marquee);
   overflow: hidden;
@@ -276,65 +334,87 @@ body::before {
 .marquee-track i { font-style: normal; color: #9FB0C8; padding: 0 2px; }
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
-/* ---------- focus (detail) ---------- */
-.card.is-focus .rack { filter: blur(7px) saturate(0.85); opacity: 0.55; }
-.card.is-focus .pill-row { opacity: 0; transition: opacity 300ms ease; }
-.card.is-focus .topbar { z-index: 6; }
+/* ---------- detail ---------- */
+.card.is-focus .rack { filter: blur(9px) saturate(0.8); opacity: 0.5; transform: scale(0.985); }
+.card.is-focus .pill-row { opacity: 0; pointer-events: none; }
+.card.is-focus .nav { opacity: 0; pointer-events: none; }
+.nav { transition: opacity 300ms ease 280ms; }
+.card.is-focus .nav { transition-delay: 0ms; }
 
-.focus { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+.focus { position: absolute; inset: 0; z-index: 8; }
 .focus[hidden] { display: none; }
-
-.flyer {
+.stage { position: absolute; inset: 0; pointer-events: none; perspective: 1400px; }
+.big {
   position: absolute;
   left: 0; top: 0;
-  pointer-events: none;
-  perspective: 1600px;
-  will-change: transform;
+  transform-origin: 0 0;
+  filter: drop-shadow(12px 22px 22px rgba(20, 26, 38, 0.22));
+  will-change: transform, opacity;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-drag: none;
 }
-.flip {
-  position: relative;
-  width: 100%; height: 100%;
-  transform-style: preserve-3d;
-}
-.face {
-  position: absolute;
-  inset: 0;
-  width: 100%; height: 100%;
-  object-fit: contain;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  filter: drop-shadow(10px 18px 18px rgba(20, 26, 38, 0.22));
-}
-.face-front { transform: rotateY(180deg); }
 
 .focus-close {
   position: absolute;
-  top: 64px; right: 30px;
-  width: 36px; height: 36px;
+  top: 22px; right: 30px;
+  appearance: none; border: 0; background: none; padding: 4px 0;
+  font: 500 11px/1 var(--sans);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #4B5360;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.focus-close:hover { color: var(--abismo); }
+.arrow {
+  position: absolute;
+  left: 0; top: 0;
+  width: 38px; height: 38px;
+  margin: -19px 0 0 -19px;
   border-radius: 50%;
   border: 1px solid rgba(60, 70, 86, 0.35);
   background: rgba(255,255,255,0.35);
   color: #3B4350;
   display: grid; place-items: center;
   cursor: pointer;
-  pointer-events: auto;
   opacity: 0;
-  transition: opacity 300ms ease;
+  transition: opacity 160ms ease, background 200ms ease, border-color 200ms ease;
 }
-.card.is-focus .focus-close { opacity: 1; }
+.arrow:hover { background: rgba(255,255,255,0.8); border-color: rgba(12,18,32,0.55); }
+.counter {
+  position: absolute;
+  left: 0; top: 0;
+  margin: 0;
+  transform: translateX(-50%);
+  font: 500 10.5px/1 var(--mono);
+  letter-spacing: 0.12em;
+  color: #6B7380;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.card.is-focus .focus-close,
+.card.is-focus .arrow,
+.card.is-focus .counter { opacity: 1; transition: opacity 320ms ease 320ms, background 200ms ease, border-color 200ms ease; }
+.focus-close:focus-visible, .arrow:focus-visible, .nav-link:focus-visible, .pill:focus-visible, .size-btn:focus-visible, .add-btn:focus-visible {
+  outline: 2px solid var(--pacifico);
+  outline-offset: 3px;
+}
 
 .labels {
   position: absolute;
-  pointer-events: auto;
+  left: 0; top: 0;
   color: var(--ink);
   opacity: 0;
-  transform: translateY(8px);
-  transition: opacity 420ms ease 120ms, transform 420ms ease 120ms;
+  transform: translateY(10px);
+  transition: opacity 420ms ease, transform 420ms cubic-bezier(.22,.9,.24,1);
 }
-.card.is-focus .labels.is-in { opacity: 1; transform: none; }
+.labels.is-in { opacity: 1; transform: none; transition-delay: 260ms; }
+.labels:not(.is-in) { transition-duration: 180ms; }
+.labels.is-swap { opacity: 0; transform: translateY(6px); transition-duration: 160ms; transition-delay: 0ms; }
 @media (min-width: 761px) {
   .labels {
-    margin: -22px 0 0 -24px;
     padding: 22px 24px 20px;
     border-radius: 12px;
     background: rgba(236, 236, 231, 0.78);
@@ -370,6 +450,7 @@ body::before {
   font: 500 11px/1 var(--sans);
   color: var(--ink);
   cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
 }
 .size-btn[aria-pressed="true"] { background: var(--abismo); color: var(--nube); border-color: var(--abismo); }
 .swatch { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(12,18,32,0.25); display: inline-block; }
@@ -402,6 +483,8 @@ body::before {
   opacity: 0; pointer-events: none;
   transition: opacity 250ms ease, transform 250ms ease;
   z-index: 20;
+  max-width: calc(100vw - 32px);
+  text-align: center;
 }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 
@@ -409,7 +492,7 @@ body::before {
 
 /* ---------- mobile ---------- */
 @media (max-width: 760px) {
-  :root { --rail-y: 96px; --rail-h: 11px; }
+  :root { --rail-h: 11px; }
   .page { padding: 14px; }
   .card { border-radius: 8px; }
   .topbar {
@@ -424,18 +507,17 @@ body::before {
   .nav { gap: 14px; }
   .nav-link { font-size: 9.5px; letter-spacing: 0.14em; }
   .brand img { width: 104px; }
-  .rail { left: 22px; right: 22px; }
-  .garments { padding: 0 18px; justify-content: flex-start; }
   .pill-row { padding-bottom: 18px; }
   .marquee { height: 24px; }
+  .cap { font-size: 10.5px; }
 
-  .focus { background: transparent; }
-  .focus-close { top: 84px; right: 14px; }
+  .focus-close { top: 16px; right: 16px; }
   .labels {
     left: 0 !important; right: 0; top: auto !important; bottom: 24px;
     width: auto !important;
     padding: 18px 20px 16px;
-    background: rgba(241, 240, 235, 0.92);
+    background: rgba(241, 240, 235, 0.94);
+    -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     border-top: 1px solid rgba(12,18,32,0.08);
     display: grid;
@@ -452,5 +534,5 @@ body::before {
 
 @media (prefers-reduced-motion: reduce) {
   .marquee-track { animation: none; }
-  .rig { transition: none; }
+  .g, .hang img, .cap, .rack, .labels { transition-duration: 1ms !important; transition-delay: 0ms !important; }
 }
